@@ -131,7 +131,20 @@ define('forum/register', [
                 if (results.every(obj => obj.status === 'rejected')) {
                     showSuccess(username_notify, successIcon);
                 } else {
-                    showError(username_notify, '[[error:username-taken]]');
+                    // Username is taken, suggest an alternative with a fixed suffix
+                    const suggested = `${username}suffix`;
+                    Promise.allSettled([
+                        api.head(`/users/bySlug/${suggested}`, {}),
+                        api.head(`/groups/${suggested}`, {}),
+                    ]).then((altResults) => {
+                        if (altResults.every(obj => obj.status === 'rejected')) {
+                            showError(username_notify, `Username taken. Try ${suggested}`);
+                        } else {
+                            showError(username_notify, '[[error:username-taken]]');
+                        }
+                        callback();
+                    });
+                    return;
                 }
 
                 callback();
